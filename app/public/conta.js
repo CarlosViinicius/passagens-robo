@@ -59,6 +59,8 @@ export function tipos(itens, ks, pular = {}) {
 }
 export function veredito(c, a, b) {
   const dif = Math.round(a) - Math.round(b);
+  if (!a && !b) return { dif, vazio: true, t: 'Bora colocar os preços', d: `Abre ${c.na} ou ${c.nb} e toca em um gasto. A comparação aparece aqui.` };
+  if (!a || !b) return { dif, vazio: true, t: 'Falta um lado', d: `Coloca os preços de ${a ? c.nb : c.na} para comparar.` };
   if (dif <= 0) return { dif, t: c.na + ', sem pensar', d: dif ? `${c.na} está ${reais(-dif)} mais barato por pessoa.` : 'As duas viagens custam o mesmo por pessoa.' };
   if (dif <= c.lim) return { dif, t: 'Dá pra ir de ' + c.na, d: `São só ${reais(dif)} a mais por pessoa, dentro do que você topa.` };
   return { dif, t: c.nb + ' está na frente', d: `${c.na} custa ${reais(dif)} a mais por pessoa. Se cair ${reais(dif - c.lim)}, compensa.` };

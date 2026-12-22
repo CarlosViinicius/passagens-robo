@@ -79,6 +79,7 @@ svg{flex:none;display:block}
 .gasto .m b{display:block;font-size:18px;font-weight:600;overflow-wrap:anywhere}
 .gasto .m span{display:block;font-size:15px;color:var(--soft);padding-top:2px}
 .gasto .q{font-weight:700;font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gasto .sem{font-size:15px;color:var(--cor)}
 .sw .ex{flex:none;width:92px;scroll-snap-align:end;background:#C5362B;color:#fff;font-weight:700;font-size:15px}
 .mais{display:flex;width:calc(100% - 44px);margin:12px 22px 0;height:56px;border-radius:20px;background:var(--tint);color:var(--cor);align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:17px}
 .vazio{padding:20px 24px;color:var(--soft);font-size:16px;line-height:1.5}

@@ -61,13 +61,13 @@ function Data({ k, v, abrir, curto, lado = '' }) {
 
 function Viagem({ k, v, abrir, excluir }) {
   const c = v.cfg, tot = K.soma(v.itens, k, c), n = nomeDe(c, k), itens = v.itens.filter((r) => r.k === k);
-  const sub = (r) => (r.divi ? K.reais(r.v) + (r.dia ? '/dia' : '') + ' ÷ ' + K.pessoas(c.n) : r.dia ? K.reais(r.v) + ' por dia' : Math.round((K.porPessoa(r, c) / (tot || 1)) * 100) + '% do total');
+  const sub = (r) => (!r.v ? (r.divi ? 'Dividido por ' + c.n : 'Por pessoa') + (r.dia ? ', por dia' : '') : r.divi ? K.reais(r.v) + (r.dia ? '/dia' : '') + ' ÷ ' + K.pessoas(c.n) : r.dia ? K.reais(r.v) + ' por dia' : Math.round((K.porPessoa(r, c) / (tot || 1)) * 100) + '% do total');
   return html`<section class=${'viagem ' + k} aria-label=${n}>
     <div class="cab-viagem"><${Foto} k=${k} /><div class="nome"><h2>${n}</h2><${Data} k=${k} v=${v} abrir=${abrir} /></div>
       <div class="tot"><b><${Rs} v=${tot} /></b><span>por pessoa<br />${K.reais(tot * c.n)} no grupo</span></div></div>
     <div class="gastos">
       ${itens.map((r) => html`<div class="sw" key=${r.id}>
-        <button class="gasto" onClick=${() => abrir({ q: 'gasto', k, id: r.id })}><span class="ico"><${Ic} d=${r.ic} /></span><span class="m"><b>${r.n || 'Sem nome'}</b><span>${sub(r)}</span></span><span class="q">${K.reais(K.porPessoa(r, c))}</span></button>
+        <button class="gasto" onClick=${() => abrir({ q: 'gasto', k, id: r.id })}><span class="ico"><${Ic} d=${r.ic} /></span><span class="m"><b>${r.n || 'Sem nome'}</b><span>${sub(r)}</span></span>${r.v ? html`<span class="q">${K.reais(K.porPessoa(r, c))}</span>` : html`<span class="q sem">Colocar preço</span>`}</button>
         <button class="ex" tabindex="-1" aria-label=${'Excluir ' + (r.n || 'gasto')} onClick=${() => excluir(r)}>Excluir</button></div>`)}
       ${!itens.length && html`<p class="vazio">Nenhum gasto aqui ainda.</p>`}
       <button class="mais" onClick=${() => abrir({ q: 'novo', k })}><${Ic} d="mais" />Adicionar gasto</button>
@@ -77,7 +77,7 @@ function Viagem({ k, v, abrir, excluir }) {
 function Comparacao({ v, irAjustes, mesa }) {
   const c = v.cfg, a = K.soma(v.itens, 'a', c), b = K.soma(v.itens, 'b', c), [tudo, setTudo] = useState(false);
   const [lim, setLim] = useState(null), L = lim ?? c.lim, cc = { ...c, na: nomeDe(c, 'a'), nb: nomeDe(c, 'b'), lim: L };
-  const ver = K.veredito(cc, a, b), lista = K.comparar(v.itens, c), mx = Math.max(1, ...lista.map((x) => Math.max(...x.v)));
+  const ver = K.veredito(cc, a, b), lista = K.comparar(v.itens, c).filter((x) => x.v[0] || x.v[1]), mx = Math.max(1, ...lista.map((x) => Math.max(...x.v)));
   const soltar = () => { if (lim !== null) { cfg('lim', lim); setLim(null); } };
   const dif = (x) => { const d = Math.round(x.v[0]) - Math.round(x.v[1]); return d ? (d > 0 ? cc.na : cc.nb) + ' +' + K.milhar(Math.abs(d)) : 'igual'; };
   return html`
@@ -85,10 +85,10 @@ function Comparacao({ v, irAjustes, mesa }) {
     <div class="ver" aria-live="polite"><h1>${ver.t}</h1><p>${ver.d}</p></div>
     <div class="regua"><div class="top"><label for="lim">Pago a mais por ${cc.na}</label><span>até ${K.reais(L)}</span></div>
       <div class="trilho"><i></i><i style=${{ width: `calc(16px + (100% - 32px) * ${L / 5000})` }}></i><input id="lim" class="rg" type="range" min="0" max="5000" step="100" value=${L} onInput=${(e) => setLim(Number(e.target.value))} onChange=${soltar} /></div>
-      <div class="hoje"><div style=${{ left: Math.max(9, Math.min(91, ver.dif / 50)) + '%' }}><svg aria-hidden="true" width="14" height="8" viewBox="0 0 14 8"><path d="M7 0l7 8H0z" fill="#F4702A" /></svg>hoje ${K.reais(Math.max(0, ver.dif))}</div></div></div>
-    <div class="difs"><div class="cab"><h2>Onde está a diferença</h2>${lista.length > 3 && html`<button onClick=${() => setTudo(!tudo)}>${tudo ? 'Ver menos' : 'Ver tudo'}</button>`}</div>
-      <div class="lista">${(tudo ? lista : lista.slice(0, 3)).map((x) => html`<div key=${x.id}><div class="lin"><span>${x.n}</span><span style=${{ color: x.v[0] >= x.v[1] ? '#1D3F7A' : '#A8410A' }}>${dif(x)}</span></div><div class="barra" style=${{ width: (x.v[0] / mx) * 100 + '%' }}></div><div class="barra l" style=${{ width: (x.v[1] / mx) * 100 + '%' }}></div></div>`)}</div></div>
-    <div class="nota">${mesa ? `Azul é ${cc.na}, laranja é ${cc.nb}. ` : ''}${v.rev === 1 ? 'Os valores são estimativas para começar. Toque em um gasto para mudar.' : 'Todo mundo que abre o app vê e edita esta mesma lista.'}</div>`;
+      ${!ver.vazio && html`<div class="hoje"><div style=${{ left: Math.max(9, Math.min(91, ver.dif / 50)) + '%' }}><svg aria-hidden="true" width="14" height="8" viewBox="0 0 14 8"><path d="M7 0l7 8H0z" fill="#F4702A" /></svg>hoje ${K.reais(Math.max(0, ver.dif))}</div></div>`}</div>
+    ${lista.length > 0 && html`<div class="difs"><div class="cab"><h2>Onde está a diferença</h2>${lista.length > 3 && html`<button onClick=${() => setTudo(!tudo)}>${tudo ? 'Ver menos' : 'Ver tudo'}</button>`}</div>
+      <div class="lista">${(tudo ? lista : lista.slice(0, 3)).map((x) => html`<div key=${x.id}><div class="lin"><span>${x.n}</span><span style=${{ color: x.v[0] >= x.v[1] ? '#1D3F7A' : '#A8410A' }}>${dif(x)}</span></div><div class="barra" style=${{ width: (x.v[0] / mx) * 100 + '%' }}></div><div class="barra l" style=${{ width: (x.v[1] / mx) * 100 + '%' }}></div></div>`)}</div></div>`}
+    <div class="nota">${mesa ? `Azul é ${cc.na}, laranja é ${cc.nb}. ` : ''}Todo mundo que abre o app vê e edita esta mesma lista.</div>`;
 }
 
 function Ajustes({ v, abrir }) {
@@ -115,7 +115,7 @@ function EditarGasto({ r, novo, v, ras, setRas, salvar, cancelar, excluir, mesa 
   useEffect(() => { if (mesa) { campo.current.focus(); campo.current.select(); } }, []);
   const S = (p, q, l) => html`<button class=${x[p] === q ? 'on' : ''} aria-pressed=${x[p] === q} onClick=${() => muda({ [p]: q })}>${l}</button>`;
   return html`<div class="ed-top"><span class="ico"><${Ic} d=${x.ic} /></span><div class="m"><input class="ed-nome" aria-label="Nome do gasto" placeholder="Nome do gasto" maxlength="40" autocomplete="off" enterkeyhint="done" value=${x.n} onInput=${(e) => muda({ n: e.target.value })} onKeyDown=${(e) => e.key === 'Enter' && e.target.blur()} />${nomeDe(c, r.k.slice(-1))}</div>${!novo && html`<button class="lixo" aria-label="Excluir gasto" onClick=${excluir}><${Ic} d="lixo" /></button>`}</div>
-    <div class="ed-val"><input ref=${campo} aria-label="Valor em reais" inputmode="none" autocomplete="off" value=${K.milhar(x.v)} onInput=${(e) => { const n = Number(e.target.value.replace(/\D/g, '').slice(0, 6)) || 0; e.target.value = K.milhar(n); muda({ v: n }); setZerar(false); }} onKeyDown=${(e) => e.key === 'Enter' && salvar()} /><div>Cada um paga ${K.reais(K.porPessoa(x, c))}${x.dia ? ' em ' + K.dias(c.d) : ''}</div></div>
+    <div class="ed-val"><input ref=${campo} aria-label="Valor em reais" inputmode="none" autocomplete="off" value=${K.milhar(x.v)} onInput=${(e) => { const n = Number(e.target.value.replace(/\D/g, '').slice(0, 6)) || 0; e.target.value = K.milhar(n); muda({ v: n }); setZerar(false); }} onKeyDown=${(e) => e.key === 'Enter' && salvar()} /><div>${x.v ? 'Cada um paga ' + K.reais(K.porPessoa(x, c)) + (x.dia ? ' em ' + K.dias(c.d) : '') : 'Digite o preço'}</div></div>
     <div class="segs">${S('divi', 0, 'Por pessoa')}${S('divi', 1, 'Dividir por ' + c.n)}</div>
     <div class="segs">${S('dia', 0, 'Valor total')}${S('dia', 1, 'Por dia')}</div>
     <div class="teclas">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0'].map((t) => html`<button key=${t} onClick=${() => tecla(t)}>${t}</button>`)}<button aria-label="Apagar" onClick=${() => { muda({ v: zerar ? 0 : Math.floor(x.v / 10) }); setZerar(false); }}><${Ic} d="apaga" z=${26} /></button></div>
@@ -133,7 +133,7 @@ function EditarData({ k, v, ras, setRas, salvar, cancelar }) {
 const Sugestoes = ({ k, v, escolher, criar }) => {
   const s = v.itens.filter((r) => r.k === 's' + k);
   return html`<div><h2 class="g">${s.length ? 'Já pensou nisso?' : 'Novo gasto'}</h2><div class="exp">${s.length ? `Toque para incluir em ${nomeDe(v.cfg, k)}.` : 'As sugestões já estão todas na lista.'}</div></div>
-    ${s.length > 0 && html`<div class="sugs">${s.map((r) => html`<button key=${r.id} onClick=${() => escolher(r)}><${Ic} d=${r.ic} z=${26} /><span><b>${r.n}</b><span>${K.reais(r.v)}${r.divi ? ' do grupo' : ''}</span></span></button>`)}</div>`}
+    ${s.length > 0 && html`<div class="sugs">${s.map((r) => html`<button key=${r.id} onClick=${() => escolher(r)}><${Ic} d=${r.ic} z=${26} /><span><b>${r.n}</b><span>${r.v ? K.reais(r.v) + (r.divi ? ' do grupo' : '') : r.divi ? 'Dividido' : 'Por pessoa'}</span></span></button>`)}</div>`}
     <button class="sim" onClick=${criar}>Criar outro gasto</button>`;
 };
 
