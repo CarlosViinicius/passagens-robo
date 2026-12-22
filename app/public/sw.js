@@ -1,12 +1,26 @@
-const VERSAO = '49b8a046ad';
+const VERSAO = 'd468aab193';
 const CACHE = 'praonde-' + VERSAO;
-const ARQUIVOS = ['/', '/app.js', '/conta.js', '/preact.js', '/app.css', '/gabarito.woff2', '/figtree.woff2', '/santiago.webp', '/maceio.webp', '/manifest.webmanifest', '/praonde-192.png'];
+const ARQUIVOS = {"/":"9f02151b4c9d","/app.js":"232a1440cbfd","/conta.js":"2ac7528f46f6","/preact.js":"72284e8e9079","/app.css":"b71265fe8e95","/gabarito.woff2":"780dd129f538","/figtree.woff2":"4ba7d3d09669","/santiago.webp":"fb04627f87fc","/maceio.webp":"68719b164bae","/manifest.webmanifest":"1c79ad242b45","/praonde-192.png":"37babb5c0cef"}; // endereço: conferência (preenchido por versao.mjs)
 let paginaCuida = false, recarregar = false;
 const contar = async (feito) => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ feito }); };
+// Logo depois de publicar, o servidor pode misturar arquivo novo com antigo. Só guarda o que confere.
+async function guardar(c, u) {
+  for (let i = 0; i < 8; i++) {
+    const r = await fetch(u + '?v=' + ARQUIVOS[u] + (i ? '-' + i : ''), { cache: 'reload' }).catch(() => null);
+    if (r?.ok) {
+      const corpo = await r.arrayBuffer();
+      const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', corpo))].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
+      if (h === ARQUIVOS[u]) return c.put(u, new Response(corpo, { headers: { 'content-type': r.headers.get('content-type') } }));
+    }
+    await new Promise((x) => setTimeout(x, 1500));
+  }
+  throw new Error('arquivo desatualizado: ' + u);
+}
 self.addEventListener('install', (e) => e.waitUntil((async () => {
   const c = await caches.open(CACHE);
   let n = 0;
-  await Promise.all(ARQUIVOS.map(async (u) => { await c.add(new Request(u, { cache: 'reload' })); await contar(++n / ARQUIVOS.length); }));
+  const todos = Object.keys(ARQUIVOS);
+  await Promise.all(todos.map(async (u) => { await guardar(c, u); await contar(++n / todos.length); }));
   if (!self.registration.active) return self.skipWaiting(); // primeira vez neste aparelho
   // Versões antigas do app não sabem se atualizar: nesse caso eu mesmo troco e recarrego a tela.
   for (let i = 0; i < 12 && !paginaCuida; i++) await new Promise((r) => setTimeout(r, 250));
@@ -19,7 +33,7 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 })()));
 self.addEventListener('message', (e) => {
   if (e.data === 'eu cuido') paginaCuida = true;
-  if (e.data === 'atualizar') self.skipWaiting();
+  if (e.data === 'atualizar') e.waitUntil(self.skipWaiting());
   if (e.data === 'versao') e.source.postMessage({ versao: VERSAO });
 });
 self.addEventListener('fetch', (e) => {

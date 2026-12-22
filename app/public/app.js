@@ -236,15 +236,16 @@ async function atualizacoes(setTroca, ocupado) {
     novo.postMessage('eu cuido');
     while (ocupado()) await dormir(400); // não interrompe quem está editando
     if (novo.state === 'redundant') return;
+    if (novo.state === 'activated') return location.reload();
     trocando = true; inicio = Date.now(); setTroca({ feito: 0.05 });
-    const desistir = setTimeout(() => { trocando = false; setTroca(null); }, 25000);
-    const pronto = () => {
+    // Pede a troca até ela acontecer: um pedido só às vezes se perde.
+    for (let i = 0; i < 60; i++) {
+      if (novo.state === 'activated') return; // o controllerchange recarrega
+      if (novo.state === 'redundant') break;
       if (novo.state === 'installed') novo.postMessage('atualizar');
-      if (novo.state === 'redundant') { clearTimeout(desistir); trocando = false; setTroca(null); }
-      if (novo.state === 'activated' && !inicio) location.reload();
-    };
-    novo.addEventListener('statechange', pronto);
-    if (novo.state === 'activated') location.reload(); else pronto();
+      await dormir(500);
+    }
+    trocando = false; setTroca(null);
   };
   sw.controller?.postMessage('versao');
   const reg = await sw.register('/sw.js', { updateViaCache: 'none' }).catch(() => null);
