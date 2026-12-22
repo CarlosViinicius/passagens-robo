@@ -217,7 +217,11 @@ async function atualizacoes(setNova) {
   const reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => null);
   if (!reg) return;
   reg.pushManager?.getSubscription().then((s) => s?.unsubscribe()).catch(() => {}); // avisos do app antigo de passagens
-  const pronta = (sw) => setNova(() => () => { troca = true; sw.postMessage('atualizar'); });
+  const pronta = (sw) => setTimeout(() => {
+    if (sw.state !== 'installed') return; // já entrou sozinha (primeira vez, vindo do app antigo)
+    setNova(() => () => { troca = true; sw.state === 'installed' ? sw.postMessage('atualizar') : location.reload(); });
+    sw.addEventListener('statechange', () => { if (!troca) setNova(null); }); // outra aba já atualizou
+  }, 1500);
   if (reg.waiting && navigator.serviceWorker.controller) pronta(reg.waiting);
   reg.addEventListener('updatefound', () => {
     const sw = reg.installing, tinha = navigator.serviceWorker.controller;
