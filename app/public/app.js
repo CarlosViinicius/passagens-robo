@@ -140,14 +140,15 @@ const Sugestoes = ({ k, v, escolher, criar }) => {
 /* ---------- app ---------- */
 const larga = matchMedia('(min-width: 1000px)');
 function App() {
-  const [, volta] = useState(0), [mesa, setMesa] = useState(larga.matches), [aba, setAba] = useState(1), [p, setP] = useState(null), [ras, setRas] = useState({}), [desf, setDesf] = useState(null), [nova, setNova] = useState(null);
+  const [, volta] = useState(0), [mesa, setMesa] = useState(larga.matches), [aba, setAba] = useState(1), [p, setP] = useState(null), [ras, setRas] = useState({}), [desf, setDesf] = useState(null), [troca, setTroca] = useState(null), [, setInst] = useState(0);
   const caixa = useRef(), aberto = useRef(false);
   useEffect(() => {
     avisar = () => volta((x) => x + 1);
     sincronizar();
     larga.addEventListener('change', (e) => setMesa(e.matches));
     addEventListener('popstate', () => { aberto.current = false; setP(null); }); // botão voltar do celular fecha o painel
-    atualizacoes(setNova);
+    avisarInstalar = () => setInst((x) => x + 1);
+    atualizacoes(setTroca, () => aberto.current);
   }, []);
   useEffect(() => {
     document.body.style.overflow = p ? 'hidden' : '';
@@ -186,48 +187,102 @@ function App() {
   const vazio = (k) => ({ id: 'n' + (crypto.randomUUID?.() ?? Date.now() + '-' + Math.random().toString(36).slice(2)), k, n: '', v: 0, dia: 0, ic: 'n', divi: 0, sug: 0 });
   const ed = { v, ras, setRas, salvar: guardar, cancelar: fechar, mesa };
   const painel = p && !(p.q === 'gasto' && !alvo) && html`<div class="veu"><button class="fora" aria-label="Fechar" tabindex="-1" onClick=${tocarFora}></button>
-    <div class=${'painel ' + (p.k || '')} role="dialog" aria-modal="true" aria-label=${{ gasto: 'Gasto', novo: 'Adicionar gasto', data: 'Destino e data', ajustes: 'Ajustes' }[p.q]} ref=${caixa} key=${p.q + (p.id || p.r?.id || '')}><div class="puxa"></div>
+    <div class=${'painel ' + (p.k || '')} role="dialog" aria-modal="true" aria-label=${{ gasto: 'Gasto', novo: 'Adicionar gasto', data: 'Destino e data', ajustes: 'Ajustes', icone: 'Trocar o ícone' }[p.q]} ref=${caixa} key=${p.q + (p.id || p.r?.id || '')}><div class="puxa"></div>
       ${p.q === 'gasto' && html`<${EditarGasto} ...${ed} r=${alvo} novo=${p.novo} excluir=${() => excluir(alvo)} />`}
       ${p.q === 'novo' && html`<${Sugestoes} k=${p.k} v=${v} escolher=${(r) => abrir({ q: 'gasto', k: p.k, novo: true, r })} criar=${() => abrir({ q: 'gasto', k: p.k, novo: true, r: vazio(p.k) })} />`}
       ${p.q === 'data' && html`<${EditarData} ...${ed} k=${p.k} />`}
+      ${p.q === 'icone' && html`<${TrocarIcone} fechar=${fechar} />`}
       ${p.q === 'ajustes' && html`<${Ajustes} v=${v} abrir=${abrir} /><button class="sim" onClick=${fechar}>Pronto</button>`}
     </div></div>`;
   const aviso = desf ? html`<div class="aviso" role="status"><span>${desf.n} excluído</span><button onClick=${desfazer}>Desfazer</button></div>`
-    : nova ? html`<div class="aviso" role="status"><span>Tem versão nova</span><button onClick=${nova}>Atualizar</button></div>`
     : falhou && !p ? html`<div class="aviso" role="status"><span>${fila.length ? 'Sem internet. Guardei aqui e envio quando voltar.' : 'Sem internet. Mostrando os últimos valores.'}</span></div>` : null;
+  const tela = html`<${Atualizando} t=${troca} />`, icone = html`<${CartaoIcone} abrir=${abrir} mesa=${mesa} />`;
   const com = { v, abrir, excluir };
 
-  if (mesa) return html`<div class="mesa"><div class="tres"><${Viagem} k="a" ...${com} /><div class="meio"><${Comparacao} v=${v} mesa irAjustes=${() => abrir({ q: 'ajustes' })} /></div><${Viagem} k="b" ...${com} /></div>${aviso}${painel}</div>`;
+  if (mesa) return html`<div class="mesa"><div class="tres"><${Viagem} k="a" ...${com} /><div class="meio">${icone}<${Comparacao} v=${v} mesa irAjustes=${() => abrir({ q: 'ajustes' })} /></div><${Viagem} k="b" ...${com} /></div>${aviso}${painel}${tela}</div>`;
 
   const Lado = (k, l, t) => { const n = nomeDe(v.cfg, k), s = K.soma(v.itens, k, v.cfg); return html`<button class=${'lado ' + l} onClick=${() => ir(t)} aria-label=${`Ver ${n}, ${K.reais(s)} por pessoa`}><b style=${{ fontSize: cabe(n, 32, 9) }}>${n}</b><span class="val" style=${s >= 9999.5 ? { fontSize: '32px' } : {}}><${Rs} v=${s} /></span></button>`; };
   const Aba = (t, d, l, c = '') => html`<button class=${c + (aba === t ? ' on' : '')} aria-current=${aba === t ? 'page' : undefined} onClick=${() => ir(t)}><${Ic} d=${d} /><span>${l}</span></button>`;
   return html`<div class="fone"><main class="in" key=${aba}>
-      ${aba === 1 && html`<div class="capa"><${Foto} k="b" c="dir" /><div class="risco"></div><div class="esq"><${Foto} k="a" /></div>${Lado('a', 'l', 0)}${Lado('b', 'r', 2)}<${Data} k="a" v=${v} abrir=${abrir} curto lado="l" /><${Data} k="b" v=${v} abrir=${abrir} curto lado="r" /></div><div class="corpo"><${Comparacao} v=${v} irAjustes=${() => ir(3)} /></div>`}
+      ${aba === 1 && html`<div class="capa"><${Foto} k="b" c="dir" /><div class="risco"></div><div class="esq"><${Foto} k="a" /></div>${Lado('a', 'l', 0)}${Lado('b', 'r', 2)}<${Data} k="a" v=${v} abrir=${abrir} curto lado="l" /><${Data} k="b" v=${v} abrir=${abrir} curto lado="r" /></div><div class="corpo">${icone}<${Comparacao} v=${v} irAjustes=${() => ir(3)} /></div>`}
       ${aba === 0 && html`<${Viagem} k="a" ...${com} />`}
       ${aba === 2 && html`<${Viagem} k="b" ...${com} />`}
       ${aba === 3 && html`<div class="pag-aj"><${Ajustes} v=${v} abrir=${abrir} /></div>`}
-    </main><div class="nevoa"></div><nav class="nav" aria-label="Principal">${Aba(1, 'balanca', 'Comparar')}${Aba(0, 'monte', nomeDe(v.cfg, 'a'), 'a')}${Aba(2, 'barco', nomeDe(v.cfg, 'b'), 'b')}${Aba(3, 'ajuste', 'Ajustes')}</nav>${aviso}${painel}</div>`;
+    </main><div class="nevoa"></div><nav class="nav" aria-label="Principal">${Aba(1, 'balanca', 'Comparar')}${Aba(0, 'monte', nomeDe(v.cfg, 'a'), 'a')}${Aba(2, 'barco', nomeDe(v.cfg, 'b'), 'b')}${Aba(3, 'ajuste', 'Ajustes')}</nav>${aviso}${painel}${tela}</div>`;
 }
 
 /* ---------- instalação e versão nova ---------- */
-async function atualizacoes(setNova) {
+async function atualizacoes(setTroca, ocupado) {
   if (!('serviceWorker' in navigator)) return;
-  let troca = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (troca) location.reload(); });
-  const reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => null);
+  const sw = navigator.serviceWorker, tinha = sw.controller;
+  let trocando = false, inicio = 0;
+  const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+  sw.addEventListener('message', ({ data }) => {
+    if (data?.feito && trocando) setTroca({ feito: data.feito });
+    if (data?.versao) {
+      const antes = ler('versao', base && tinha ? 'antiga' : null);
+      gravar('versao', data.versao);
+      if (antes && antes !== data.versao) { setTroca({ pronto: true }); setTimeout(() => setTroca(null), 1800); }
+    }
+  });
+  sw.addEventListener('controllerchange', async () => {
+    if (!trocando) return;
+    setTroca({ feito: 1 });
+    await dormir(Math.max(0, 1200 - (Date.now() - inicio))); // dá tempo de ver que está atualizando
+    location.reload();
+  });
+  const baixar = async (novo) => {
+    if (!novo || !sw.controller || trocando) return;
+    novo.postMessage('eu cuido');
+    while (ocupado()) await dormir(400); // não interrompe quem está editando
+    if (novo.state === 'redundant') return;
+    trocando = true; inicio = Date.now(); setTroca({ feito: 0.05 });
+    const desistir = setTimeout(() => { trocando = false; setTroca(null); }, 25000);
+    const pronto = () => {
+      if (novo.state === 'installed') novo.postMessage('atualizar');
+      if (novo.state === 'redundant') { clearTimeout(desistir); trocando = false; setTroca(null); }
+      if (novo.state === 'activated' && !inicio) location.reload();
+    };
+    novo.addEventListener('statechange', pronto);
+    if (novo.state === 'activated') location.reload(); else pronto();
+  };
+  sw.controller?.postMessage('versao');
+  const reg = await sw.register('/sw.js', { updateViaCache: 'none' }).catch(() => null);
   if (!reg) return;
   reg.pushManager?.getSubscription().then((s) => s?.unsubscribe()).catch(() => {}); // avisos do app antigo de passagens
-  const pronta = (sw) => setTimeout(() => {
-    if (sw.state !== 'installed') return; // já entrou sozinha (primeira vez, vindo do app antigo)
-    setNova(() => () => { troca = true; sw.state === 'installed' ? sw.postMessage('atualizar') : location.reload(); });
-    sw.addEventListener('statechange', () => { if (!troca) setNova(null); }); // outra aba já atualizou
-  }, 1500);
-  if (reg.waiting && navigator.serviceWorker.controller) pronta(reg.waiting);
-  reg.addEventListener('updatefound', () => {
-    const sw = reg.installing, tinha = navigator.serviceWorker.controller;
-    sw?.addEventListener('statechange', () => { if (sw.state === 'installed' && tinha && reg.waiting === sw) pronta(sw); });
-  });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  reg.addEventListener('updatefound', () => baixar(reg.installing));
+  baixar(reg.installing || reg.waiting);
+  const procurar = () => { if (!document.hidden) reg.update().catch(() => {}); };
+  document.addEventListener('visibilitychange', procurar);
+  setInterval(procurar, 5 * 60000);
+}
+const Atualizando = ({ t }) => t && html`<div class=${'atu' + (t.pronto ? ' fim-atu' : '')} role="status"><img src="/praonde-192.png" alt="" width="96" height="96" /><b>${t.pronto ? 'Tudo atualizado' : 'Atualizando o app'}</b><p>${t.pronto ? 'Você já está na versão nova.' : 'Só um instante, ele volta sozinho.'}</p><div class="atu-barra"><i style=${{ width: (t.pronto ? 100 : t.feito * 100) + '%' }}></i></div></div>`;
+
+let convite = null, avisarInstalar = () => {};
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); convite = e; avisarInstalar(); });
+addEventListener('appinstalled', () => { convite = null; gravar('icone', 2); avisarInstalar(); });
+const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const maca = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/mac/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+function CartaoIcone({ abrir, mesa }) {
+  const [, vai] = useState(0);
+  const Cartao = (t, d, acoes) => html`<div class="cartao"><img src="/praonde-192.png" alt="" width="56" height="56" /><div><b>${t}</b><p>${d}</p><div class="acoes">${acoes}</div></div></div>`;
+  if (instalado()) {
+    if (mesa || ler('icone', 0) === 2) return null;
+    return Cartao('O ícone do app é este', 'Na sua tela inicial ainda está o antigo? Dá pra trocar rapidinho.', html`<button class="cheio" onClick=${() => abrir({ q: 'icone' })}>Trocar</button><button onClick=${() => { gravar('icone', 2); vai((x) => x + 1); }}>Já está certo</button>`);
+  }
+  if (!convite) return null;
+  return Cartao('Coloca na tela inicial', 'Abre como aplicativo, com um toque.', html`<button class="cheio" onClick=${async () => { const c = convite; convite = null; await c.prompt(); vai((x) => x + 1); }}>Instalar</button>`);
+}
+function TrocarIcone({ fechar }) {
+  const [ok, setOk] = useState(false), link = location.origin;
+  const passos = maca
+    ? ['Copia o link aqui embaixo.', 'Na tela inicial, segura o ícone antigo e toca em Remover App.', 'Abre o link no Safari, toca em Compartilhar e em Adicionar à Tela de Início.']
+    : ['Copia o link aqui embaixo.', 'Na tela inicial, segura o ícone antigo e toca em Desinstalar.', 'Abre o link no Chrome e toca em Instalar.'];
+  return html`<div><h2 class="g">Trocar o ícone</h2><div class="exp">Seus valores não se perdem, eles ficam guardados na internet.</div></div>
+    <ol class="passos">${passos.map((x) => html`<li key=${x}><span>${x}</span></li>`)}</ol>
+    <button class="sim" onClick=${async () => { try { await navigator.clipboard.writeText(link); setOk(true); } catch { setOk('falha'); } }}>${ok === true ? 'Link copiado' : 'Copiar link'}</button>
+    ${ok === 'falha' && html`<div class="nota">Não consegui copiar. O link é ${link}</div>`}
+    <button class="nao larg" onClick=${fechar}>Agora não</button>`;
 }
 
 const raiz = document.getElementById('app');
