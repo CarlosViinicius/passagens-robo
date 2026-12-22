@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "passagens-chile",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-10-01",
+  "keep_vars": true,
+  "build": { "command": "node versao.mjs" },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "passagens-chile", "database_id": "05c63ae1-1a62-4b72-914b-853d72ae8b13" }],
+  "triggers": { "crons": [] }
+}
